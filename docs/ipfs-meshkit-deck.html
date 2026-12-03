@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IPFS &amp; IPFS-Meshkit</title>
+<style>
+  :root {
+    --ink:      #0b2530;
+    --ink-soft: #52707b;
+    --ink-faint:#9bb0b7;
+    --accent:   #469ea2;
+    --accent-2: #6acad1;
+    --deep:     #083b54;
+    --paper:    #fbfbfa;
+    --line:     #e3e6e5;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: #eceeed;
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  #stage {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 1280px; height: 720px;
+    transform-origin: center center;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    padding: 74px 92px 64px;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .slide.active { display: flex; }
+
+  /* ---------- shared type ---------- */
+  .eyebrow {
+    font-size: 13px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 62px;
+    line-height: 1.04;
+    letter-spacing: -.025em;
+    font-weight: 600;
+  }
+  h2 {
+    font-size: 40px;
+    line-height: 1.12;
+    letter-spacing: -.02em;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .sub {
+    font-size: 19px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    max-width: 880px;
+  }
+  .rule {
+    width: 54px; height: 3px;
+    background: var(--accent);
+    margin: 22px 0 30px;
+  }
+  b, strong { font-weight: 600; color: var(--ink); }
+  code {
+    font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: .88em;
+    background: #eef3f3;
+    color: var(--deep);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  .body { flex: 1; min-height: 0; }
+
+  /* ---------- grids / cards ---------- */
+  .cols { display: grid; gap: 26px; }
+  .c2 { grid-template-columns: 1fr 1fr; }
+  .c3 { grid-template-columns: repeat(3, 1fr); }
+  .c4 { grid-template-columns: repeat(4, 1fr); }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    padding: 20px 22px;
+  }
+  .card h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+  }
+  .card h3 .tag {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: .06em;
+  }
+  .card p { font-size: 15px; line-height: 1.55; color: var(--ink-soft); }
+
+  ul { list-style: none; }
+  li {
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    padding-left: 20px;
+    position: relative;
+    margin-bottom: 13px;
+  }
+  li::before {
+    content: "";
+    position: absolute;
+    left: 0; top: .62em;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent-2);
+  }
+
+  /* ---------- slide 1 ---------- */
+  .title-slide {
+    justify-content: center;
+    padding-left: 110px;
+  }
+  .title-logo { width: 96px; margin-bottom: 40px; display: block; }
+  .byline {
+    margin-top: 52px;
+    font-size: 15px;
+    color: var(--ink-soft);
+    line-height: 1.8;
+  }
+  .byline .n { color: var(--ink); font-weight: 600; }
+  .title-watermark {
+    position: absolute;
+    right: -120px; bottom: -150px;
+    width: 620px;
+    opacity: .07;
+    pointer-events: none;
+  }
+
+  /* ---------- flow diagram ---------- */
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 6px 0 26px;
+  }
+  .step {
+    flex: 1;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #fff;
+    padding: 14px 15px;
+    position: relative;
+  }
+  .step + .step { margin-left: 26px; }
+  .step + .step::before {
+    content: "";
+    position: absolute;
+    left: -19px; top: 50%;
+    width: 12px; height: 1px;
+    background: var(--ink-faint);
+  }
+  .step + .step::after {
+    content: "";
+    position: absolute;
+    left: -9px; top: 50%;
+    margin-top: -3px;
+    border: 3px solid transparent;
+    border-left-color: var(--ink-faint);
+  }
+  .step .k {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 5px;
+  }
+  .step .t { font-size: 15px; font-weight: 600; display: block; margin-bottom: 4px; }
+  .step .d { font-size: 13px; color: var(--ink-soft); line-height: 1.45; }
+
+  /* ---------- stack layers ---------- */
+  .layer {
+    display: grid;
+    grid-template-columns: 158px 1fr;
+    gap: 22px;
+    align-items: start;
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+  }
+  .layer:last-child { border-bottom: 1px solid var(--line); }
+  .layer .name { font-size: 17px; font-weight: 600; }
+  .layer .name span {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink-faint);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+  .layer .desc { font-size: 15px; line-height: 1.55; color: var(--ink-soft); padding-top: 2px; }
+
+  /* ---------- callout ---------- */
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: #f1f7f7;
+    padding: 16px 22px;
+    border-radius: 0 6px 6px 0;
+    font-size: 16.5px;
+    line-height: 1.55;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- code ---------- */
+  pre {
+    background: var(--deep);
+    color: #cfe6ea;
+    border-radius: 8px;
+    padding: 20px 22px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13.5px;
+    line-height: 1.75;
+    overflow: hidden;
+  }
+  pre .cm { color: #5f8794; }
+  pre .kw { color: #9fd6dd; }
+  pre .st { color: #a8d8a0; }
+  pre .fn { color: #ffd9a0; }
+
+  /* ---------- apps table ---------- */
+  .apps { width: 100%; border-collapse: collapse; }
+  .apps th {
+    text-align: left;
+    font-size: 11.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 600;
+    padding: 0 14px 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .apps td {
+    padding: 13px 14px 13px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+    color: var(--ink-soft);
+    line-height: 1.45;
+    vertical-align: top;
+  }
+  .apps td.app { color: var(--ink); font-weight: 600; width: 212px; }
+  .apps td.app em {
+    display: block;
+    font-style: normal;
+    font-weight: 500;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    margin-top: 2px;
+  }
+  .pill {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    background: #eaf4f4;
+    border-radius: 20px;
+    padding: 3px 10px;
+    white-space: nowrap;
+  }
+
+  .footstats {
+    display: flex;
+    gap: 44px;
+    margin-top: auto;
+    padding-top: 22px;
+  }
+  .footstats div { font-size: 13px; color: var(--ink-faint); line-height: 1.5; }
+  .footstats b { display: block; font-size: 22px; color: var(--ink); font-weight: 600; letter-spacing: -.01em; }
+
+  /* ---------- chrome ---------- */
+  .mark {
+    position: absolute;
+    top: 30px; right: 34px;
+    width: 26px;
+    opacity: .5;
+  }
+  .num {
+    position: absolute;
+    bottom: 28px; right: 38px;
+    font-size: 12px;
+    color: var(--ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .num::after { content: " / 6"; }
+
+  #dots {
+    position: fixed;
+    bottom: 16px; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 9px;
+    z-index: 10;
+  }
+  #dots button {
+    width: 7px; height: 7px;
+    border: 0; padding: 0;
+    border-radius: 50%;
+    background: #c3cccb;
+    cursor: pointer;
+    transition: background .15s, transform .15s;
+  }
+  #dots button:hover { background: var(--accent-2); }
+  #dots button[aria-current="true"] { background: var(--accent); transform: scale(1.35); }
+
+  @media print {
+    html, body { overflow: visible; background: #fff; }
+    #dots { display: none; }
+    #stage { position: static; width: auto; height: auto; transform: none !important; }
+    .slide { display: flex !important; position: relative; width: 1280px; height: 720px; page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+  <symbol id="ipfs" viewBox="0 0 169 196">
+    <g fill="none">
+      <path d="m.3 146 84 48.5 84-48.5v-97l-84-48.5-84 48.5z" fill="#469ea2"/>
+      <path d="m75.7 12.1-61 35.2c.0999862 1.0977279.0999862 2.2022721 0 3.3l60.9 35.2c5.1404674-3.8005698 12.1595326-3.8005698 17.3 0l60.9-35.2c-.099986-1.0977279-.099986-2.2022721 0-3.3l-60.8-35.2c-5.1404674 3.8005698-12.1595326 3.8005698-17.3 0zm84 48.2-61 35.6c.6781079 6.333528-2.7916258 12.385389-8.6 15l.1 70c.986199.434978 1.9245643.971186 2.8 1.6l60.9-35.2c-.678108-6.333528 2.791626-12.385389 8.6-15v-70.4c-.974881-.4570934-1.911257-.9921657-2.8-1.6zm-150.8.4c-.87543567.6288135-1.81380101 1.1650223-2.8 1.6v70.4c5.8882155 2.52578 9.3951061 8.642449 8.6 15l60.9 35.2c.8754357-.628814 1.813801-1.165022 2.8-1.6v-70.4c-5.8882155-2.52578-9.3951061-8.642449-8.6-15z" fill="#6acad1"/>
+      <path d="m84.3 11 75.1 43.4v86.7l-75.1 43.4-75.1-43.4v-86.8zm0-10.3-84 48.5v97l84 48.5 84-48.5v-97z" fill="#469ea2"/>
+      <path d="m84.9 114.000051h-1.2c-4.167157.010607-8.1667088-1.640073-11.1133434-4.586708-2.9466346-2.946634-4.5973143-6.946186-4.5867079-11.113343v-1.2c-.0106064-4.167157 1.6400733-8.1667088 4.5867079-11.1133434s6.9461864-4.5973143 11.1133434-4.5867079h1.2c4.167157-.0106064 8.1667088 1.6400733 11.1133434 4.5867079s4.5973146 6.9461864 4.5867076 11.1133434v1.2c.010607 4.167157-1.640073 8.166709-4.5867076 11.113343-2.9466346 2.946635-6.9461864 4.597315-11.1133434 4.586708zm0 64.499878h-1.2c-5.6800683-.017032-10.9234942 3.044823-13.7 8.000071l14.3 8.2 14.3-8.2c-2.7765058-4.955248-8.0199317-8.017103-13.7-8.000071zm83.5-48.49998h-.6c-4.167157-.010607-8.166709 1.640073-11.113343 4.586708-2.946635 2.946634-4.597315 6.946186-4.586657 11.113343v1.2c-.014381 2.665273.67556 5.287049 2 7.6l14.3-8.3zm-14.3-88.999949c-1.312716 2.3177361-2.001821 4.936333-2.000051 7.6v1.2c-.010607 4.167157 1.640073 8.1667088 4.586708 11.1133434 2.946634 2.9466346 6.946186 4.5973143 11.113343 4.5867079h.6v-16.3000513zm-69.8-40.3-14.3 8.2c2.763108 4.9814936 8.0035416 8.0798521 13.7 8.1000713h1.2c5.6800683.0170313 10.9234942-3.0448232 13.7-8.0000713zm-69.7 40.2-14.3 8.3v16.3000513h.6c4.16715701.0106064 8.16670879-1.6400733 11.1133434-4.5867079 2.9466346-2.9466346 4.5973143-6.9461864 4.5867079-11.1133434v-1.2c-.0339338-2.6906753-.7202372-5.3329433-2.0000513-7.7zm-13.7 89.099949h-.6v16.200051l14.3 8.3c1.3127164-2.317736 2.0018209-4.936333 2.0000513-7.6v-1.2c.0106064-4.167157-1.6400733-8.166709-4.5867079-11.113343-2.94663461-2.946635-6.94618639-4.597315-11.1133434-4.586708z" fill="#469ea2"/>
+      <g fill="#083b54">
+        <path d="m84.3 195.2v-97.1l-84-48.5v97.1z" fill-opacity=".15"/>
+        <path d="m168.4 145.8v-97l-84 48.5v97.1z" fill-opacity=".05"/>
+      </g>
+    </g>
+  </symbol>
+</svg>
+
+<div id="stage">
+
+  <!-- ══════════ 1 ══════════ -->
+  <section class="slide title-slide active">
+    <svg class="title-logo" viewBox="0 0 169 196"><use href="#ipfs"/></svg>
+    <div class="eyebrow">Decentralized Storage</div>
+    <h1>IPFS &amp; IPFS&#8209;Meshkit</h1>
+    <div class="rule"></div>
+    <p class="sub">A look at how content addressing and libp2p actually move data between peers, then the TypeScript SDK I built to make all of that usable from a normal app.</p>
+    <div class="byline">
+      <span class="n">Anurag Pandey</span> &nbsp;&middot;&nbsp; <code>@ipfs-meshkit/meshkit</code> v1.2.1<br/>
+      C4GT Dedicated Mentoring Program 2026
+    </div>
+    <svg class="title-watermark" viewBox="0 0 169 196"><use href="#ipfs"/></svg>
+    <div class="num">1</div>
+  </section>
+
+  <!-- ══════════ 2 ══════════ -->
+  <section class="slide">
+    <svg class="mark" viewBox="0 0 169 196"><use href="#ipfs"/></svg>
+    <div class="eyebrow">Foundations</div>
+    <h2>Content addressing, not location addressing</h2>
+    <div class="rule"></div>
+    <div class="body">
+      <div class="cols c2" style="gap:50px">
+        <div>
+          <ul>
+            <li>A URL answers <b>&ldquo;where is this file?&rdquo;</b> and points you at one server. IPFS answers a different question: <b>&ldquo;what is this file?&rdquo;</b></li>
+            <li>Files get split into <b>chunks</b> of about 256&nbsp;KB. Each chunk is hashed with SHA&#8209;256, the hashes are linked into a <b>Merkle DAG</b>, and the root hash becomes the <b>CID</b>.</li>
+            <li>That CID <i>is</i> the address. Change one byte anywhere and you get a completely different CID, which is what makes content <b>immutable and self&#8209;verifying</b>.</li>
+            <li>Two files sharing identical chunks share the same blocks, so you get <b>deduplication</b> across the whole network for free.</li>
+            <li><b>IPNS</b> sits on top for when you need mutability: a signed name, derived from a keypair, pointing at a CID you can swap out later.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <h3>Location address <span class="tag">HTTP</span></h3>
+            <p><code>https://server.com/invoice.pdf</code><br/>
+            You have to trust the host, it is a single point of failure, and the content can change under you without warning.</p>
+          </div>
+          <div class="card" style="border-color:var(--accent-2)">
+            <h3>Content address <span class="tag">IPFS</span></h3>
+            <p><code>bafybeigdyrzt5…fq4ei</code><br/>
+            Fetch it from <i>any</i> peer that happens to have it, then check the bytes yourself by re&#8209;hashing.</p>
+          </div>
+          <div class="callout" style="margin-top:18px">
+            Because verification happens locally, you can safely take bytes from a peer you do not trust.
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="num">2</div>
+  </section>
+
+  <!-- ══════════ 3 ══════════ -->
+  <section class="slide">
+    <svg class="mark" viewBox="0 0 169 196"><use href="#ipfs"/></svg>
+    <div class="eyebrow">Anatomy of a node</div>
+    <h2>The components inside an IPFS node</h2>
+    <div class="rule"></div>
+    <div class="body">
+      <div class="layer">
+        <div class="name">UnixFS / IPLD<span>Data model</span></div>
+        <div class="desc">Turns files and directories into a Merkle DAG of typed, linked blocks. IPLD is the generic graph layer, and UnixFS is the filesystem flavour built on top of it.</div>
+      </div>
+      <div class="layer">
+        <div class="name">Blockstore &amp; Pinning<span>Local storage</span></div>
+        <div class="desc">The on&#8209;disk repo at <code>./.ipfs</code>, where blocks are stored keyed by CID. <b>Pinning</b> marks a block as permanent so garbage collection leaves it alone.</div>
+      </div>
+      <div class="layer">
+        <div class="name">Kademlia DHT<span>Content routing</span></div>
+        <div class="desc">A distributed hash table that maps a CID to the peers holding it. Providers announce what they have, and a lookup takes roughly <code>O(log n)</code> hops to resolve.</div>
+      </div>
+      <div class="layer">
+        <div class="name">Bitswap<span>Data transfer</span></div>
+        <div class="desc">The block exchange protocol. Your node sends a <b>want&#8209;list</b> of CIDs to the peers it is connected to, and blocks come back in parallel from whoever happens to have them.</div>
+      </div>
+      <div class="layer">
+        <div class="name">libp2p<span>Networking</span></div>
+        <div class="desc">The networking stack everything else rides on. It handles <b>PeerID</b> identity from a keypair, pluggable <b>transports</b> (TCP, QUIC, WebSockets, WebRTC), <b>Noise or TLS</b> encryption, stream <b>multiplexing</b>, peer discovery over mDNS and bootstrap nodes, and NAT traversal through relays and hole punching.</div>
+      </div>
+      <div class="layer">
+        <div class="name">Kubo<span>Implementation</span></div>
+        <div class="desc">The reference Go implementation. It bundles everything above and exposes an <b>HTTP RPC API</b> on <code>:5001</code>, with a gateway on <code>:8080</code>.</div>
+      </div>
+    </div>
+    <div class="num">3</div>
+  </section>
+
+  <!-- ══════════ 4 ══════════ -->
+  <section class="slide">
+    <svg class="mark" viewBox="0 0 169 196"><use href="#ipfs"/></svg>
+    <div class="eyebrow">Data transfer</div>
+    <h2>What actually happens on <code style="font-size:.72em">add</code> and <code style="font-size:.72em">cat</code></h2>
+    <div class="rule"></div>
+    <div class="body">
+      <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;margin-bottom:10px">Publishing with ipfs add</div>
+      <div class="flow">
+        <div class="step"><span class="k">01</span><span class="t">Chunk</span><span class="d">The file gets split into fixed&#8209;size blocks</span></div>
+        <div class="step"><span class="k">02</span><span class="t">Hash and link</span><span class="d">Every block is hashed and linked into a DAG</span></div>
+        <div class="step"><span class="k">03</span><span class="t">Store</span><span class="d">Blocks land in the local repo, root gets pinned</span></div>
+        <div class="step"><span class="k">04</span><span class="t">Provide</span><span class="d">The node tells the DHT &ldquo;I have this CID&rdquo;</span></div>
+      </div>
+
+      <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;margin-bottom:10px">Retrieving with ipfs cat</div>
+      <div class="flow">
+        <div class="step"><span class="k">05</span><span class="t">Find</span><span class="d">A DHT lookup finds peers holding the CID</span></div>
+        <div class="step"><span class="k">06</span><span class="t">Dial</span><span class="d">libp2p opens an encrypted, multiplexed stream</span></div>
+        <div class="step"><span class="k">07</span><span class="t">Exchange</span><span class="d">Bitswap sends the want&#8209;list, blocks come back</span></div>
+        <div class="step"><span class="k">08</span><span class="t">Verify</span><span class="d">Re&#8209;hash every block, walk the DAG, rebuild</span></div>
+      </div>
+
+      <div class="callout">
+        <b>The gap.</b> All of this works well, but a developer who just wants to store a file still has to install a Go binary, keep a daemon alive, deal with it being unreachable, and write their own pin manifest. In a browser or on a phone they cannot run a daemon at all. <b>That is the part Meshkit handles.</b>
+      </div>
+    </div>
+    <div class="num">4</div>
+  </section>
+
+  <!-- ══════════ 5 ══════════ -->
+  <section class="slide">
+    <svg class="mark" viewBox="0 0 169 196"><use href="#ipfs"/></svg>
+    <div class="eyebrow">The project</div>
+    <h2>IPFS&#8209;Meshkit: one SDK, two backends</h2>
+    <div class="rule"></div>
+    <div class="body">
+      <div class="cols c2" style="gap:44px">
+        <div>
+          <p class="sub" style="font-size:17px;margin-bottom:20px">A TypeScript SDK where <b>Kubo</b> and <b>S3&#8209;compatible storage</b> both implement the same <code>MeshkitClient</code> interface, so a server app and a mobile app can share the same code.</p>
+          <pre><span class="cm">// Node.js: starts or attaches to Kubo</span>
+<span class="kw">const</span> mesh = <span class="kw">await</span> <span class="fn">init</span>({ localNode: <span class="kw">true</span> });
+
+<span class="kw">const</span> cid = <span class="kw">await</span> mesh.<span class="fn">upload</span>(bytes, {
+  encrypt: { password: secret }   <span class="cm">// AES-256-GCM</span>
+});
+<span class="kw">await</span> mesh.<span class="fn">pin</span>(cid);
+
+<span class="cm">// Browser or Ionic: no daemon possible</span>
+<span class="kw">const</span> mesh = <span class="fn">createS3Client</span>(cfg);
+<span class="kw">await</span> mesh.<span class="fn">upload</span>(bytes);   <span class="cm">// same API</span></pre>
+        </div>
+        <div class="cols c2" style="gap:14px;align-content:start">
+          <div class="card"><h3>Daemon lifecycle</h3><p>Starts Kubo for you, or attaches to one that is already running. The repo is portable and shutdown is graceful.</p></div>
+          <div class="card"><h3>Failover</h3><p>Nodes are health checked at startup, and requests retry down a priority list when one is down.</p></div>
+          <div class="card"><h3>Encryption</h3><p>AES&#8209;256&#8209;GCM with PBKDF2, done on the device. The network only ever sees ciphertext.</p></div>
+          <div class="card"><h3>IPNS</h3><p>Generate keys, publish and resolve names, so links stay stable as the content changes.</p></div>
+          <div class="card"><h3>Pins at scale</h3><p>Paginated <code>listPins()</code> and a streaming <code>countPins()</code> that runs in constant memory.</p></div>
+          <div class="card"><h3>MCP server</h3><p>Nine tools that expose IPFS to AI agents over stdio.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="num">5</div>
+  </section>
+
+  <!-- ══════════ 6 ══════════ -->
+  <section class="slide">
+    <svg class="mark" viewBox="0 0 169 196"><use href="#ipfs"/></svg>
+    <div class="eyebrow">In production</div>
+    <h2>Where I implemented it</h2>
+    <div class="rule" style="margin-bottom:24px"></div>
+    <div class="body">
+      <table class="apps">
+        <thead>
+          <tr><th>Application</th><th>What Meshkit does there</th><th>Backend</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="app">SocialCalc<em>Ionic spreadsheet</em></td>
+            <td>The browser cannot talk to Kubo directly, so a small Node service boots it with <code>init({ localNode: true })</code> and exposes pin and retrieve. <b>This replaced Pinata.</b></td>
+            <td><span class="pill">Kubo</span></td>
+          </tr>
+          <tr>
+            <td class="app">SocialCalc Sugarizer<em>OLPC / Sugar learning platform</em></td>
+            <td>Upload, retrieve and pin for saved sheets, plus permanent IPNS links that resolve lazily.</td>
+            <td><span class="pill">Kubo + IPNS</span></td>
+          </tr>
+          <tr>
+            <td class="app">Invoice Pro<em>Android / Capacitor</em></td>
+            <td>Invoice PDF backup across four deployments: Kubo on a VPS, Kubo on AWS, and a daemon&#8209;free <code>createFilOneClient</code> path for on&#8209;device use.</td>
+            <td><span class="pill">Kubo + fil.one</span></td>
+          </tr>
+          <tr>
+            <td class="app">Toju<em>Storacha&#8209;Solana SDK</em></td>
+            <td>Swapped Pinata for a Meshkit service, then added a MetaMask flow that pays in PPT before an encrypted upload.</td>
+            <td><span class="pill">Kubo + token&#8209;gated</span></td>
+          </tr>
+          <tr>
+            <td class="app">Meshkit MCP<em>Cursor / Claude Desktop</em></td>
+            <td>An agent can upload, pin, encrypt and resolve IPNS names directly as tool calls.</td>
+            <td><span class="pill">Kubo</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="footstats">
+        <div><b>v1.2.1</b>published on npm, MIT</div>
+        <div><b>231</b>unit + integration tests</div>
+        <div><b>6</b>packages in the monorepo</div>
+        <div><b>5</b>apps shipped on it</div>
+      </div>
+    </div>
+    <div class="num">6</div>
+  </section>
+
+</div>
+
+<nav id="dots" aria-label="Slides"></nav>
+
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const dots   = document.getElementById('dots');
+  const stage  = document.getElementById('stage');
+  let i = 0;
+
+  slides.forEach((_, n) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Slide ' + (n + 1));
+    b.onclick = () => go(n);
+    dots.appendChild(b);
+  });
+
+  function go(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === i));
+    location.hash = i + 1;
+  }
+
+  function fit() {
+    const pad = 1;
+    const s = Math.min(innerWidth / 1280, innerHeight / 720) * (innerWidth < 900 ? 1 : 0.94);
+    stage.style.transform = `translate(-50%, -50%) scale(${s * pad})`;
+  }
+
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(i + 1); }
+    if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key))     { e.preventDefault(); go(i - 1); }
+    if (e.key === 'Home') go(0);
+    if (e.key === 'End')  go(slides.length - 1);
+  });
+
+  stage.addEventListener('click', e => go(e.clientX < innerWidth / 2 ? i - 1 : i + 1));
+  addEventListener('resize', fit);
+
+  fit();
+  go((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>
